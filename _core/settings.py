@@ -1,5 +1,10 @@
+import os
 from pathlib import Path
+
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Override this if automatic Wi-Fi adapter selection is incorrect.
+ATTENDANCE_LAN_IP = os.environ.get("ATTENDANCE_LAN_IP")
 
 SECRET_KEY = 'django-insecure-7b7(z=@k=e6n)uu#goa_(kdxss_up8qsw0^a2thjd-+czsu7t@'
 DEBUG = True

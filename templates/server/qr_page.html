@@ -1,36 +1,70 @@
 <!DOCTYPE html>
-{% load qr_code %}
-{% load static %}
+{% load qr_code static %}
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
-    <script src="js/clock.js" defer></script>
-    <title>Scan QR</title>
+    <title>QR Attendance</title>
   </head>
   <body>
     <div class="headerbar">
-      <h2>QR Page</h2>
+      <h2>QR Attendance</h2>
       <div id="clock"></div>
     </div>
 
     <div class="qr center">
-      {% if link %}
-        <h2 class="subheader">Scan the QR code</h4>
+      {% if session %}
+        <h2 class="subheader">Scan to check in</h2>
         {% qr_from_text link size='L' %}
-        <p>This link will expire in 5 minutes</p>
+        <p>This QR is shared by all check-in screens and stays active until staff end the session.</p>
+        <form action="{% url 'attendance:qr_end' session.pk %}" method="post">
+          {% csrf_token %}
+          <button type="submit">End attendance session</button>
+        </form>
       {% else %}
-        <h1>Connect to Wifi</h1>
+        <h2>No active attendance session</h2>
+        <p>Start a session to show the same QR code on all check-in screens.</p>
+        <form action="{% url 'attendance:qr_start' %}" method="post">
+          {% csrf_token %}
+          <button type="submit">Start attendance session</button>
+        </form>
       {% endif %}
     </div>
+
     <script>
       function updateClock() {
-        const now = new Date()
-        document.getElementById('clock').textContent = now.toLocaleTimeString()
+        document.getElementById('clock').textContent = new Date().toLocaleTimeString()
       }
       updateClock()
       setInterval(updateClock, 1000)
+
+      const statusUrl = "{% url 'attendance:qr_status' %}"
+      {% if session %}
+        const displayedSessionId = "{{ session.pk }}"
+      {% else %}
+        const displayedSessionId = ""
+      {% endif %}
+
+      async function checkSessionStatus() {
+        try {
+          const response = await fetch(statusUrl, {
+            cache: "no-store",
+            headers: { Accept: "application/json" }
+          })
+          if (!response.ok) {
+            throw new Error(`Session status check failed: ${response.status}`)
+          }
+          const status = await response.json()
+          if ((status.session_id || "") !== displayedSessionId) {
+            window.location.reload()
+          }
+        } catch (error) {
+          console.error("Could not check the attendance session status.", error)
+        }
+      }
+
+      setInterval(checkSessionStatus, 2000)
     </script>
   </body>
 </html>

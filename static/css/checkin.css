@@ -1,0 +1,128 @@
+.checkin-page {
+  box-sizing: border-box;
+  display: grid;
+  min-height: 100vh;
+  height: auto;
+  place-items: center;
+  padding: 1.5rem;
+}
+
+.checkin-card {
+  box-sizing: border-box;
+  width: min(100%, 30rem);
+  padding: clamp(1.5rem, 5vw, 2.5rem);
+  border: 1px solid #374151;
+  border-radius: 16px;
+  background: #1f2937;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 28%);
+}
+
+.checkin-header {
+  margin-bottom: 1.75rem;
+}
+
+.checkin-brand {
+  margin: 0 0 1.5rem;
+  color: #60a5fa;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.checkin-brand span {
+  color: #9ca3af;
+  font-weight: 600;
+}
+
+.checkin-header h1 {
+  margin: 0 0 0.65rem;
+  color: #f9fafb;
+  font-size: clamp(1.6rem, 5vw, 2rem);
+  line-height: 1.2;
+}
+
+.checkin-intro,
+.checkin-note {
+  color: #9ca3af;
+  line-height: 1.6;
+}
+
+.checkin-intro {
+  margin: 0;
+}
+
+#checkin-form p {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 0 0 1.1rem;
+}
+
+#checkin-form label {
+  color: #d1d5db;
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+#checkin-form input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.9rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #4b5563;
+  border-radius: 8px;
+  background: #111827;
+  color: #f9fafb;
+  font: inherit;
+}
+
+#checkin-form input:focus-visible {
+  border-color: #60a5fa;
+  outline: 3px solid rgb(96 165 250 / 25%);
+  outline-offset: 1px;
+}
+
+#checkin-form .errorlist {
+  order: 1;
+  margin: 0;
+  padding: 0;
+  color: #fca5a5;
+  font-size: 0.9rem;
+  list-style: none;
+}
+
+#checkin-form button {
+  width: 100%;
+  min-height: 3rem;
+  margin-top: 0.25rem;
+  padding: 0.75rem 1rem;
+  border: 0;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+#checkin-form button:hover {
+  background: #1d4ed8;
+}
+
+#checkin-form button:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 3px;
+}
+
+.checkin-note {
+  margin: 1.25rem 0 0;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  .checkin-page {
+    padding: 1rem;
+  }
+}

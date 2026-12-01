@@ -1,12 +1,135 @@
 <!DOCTYPE html>
+{% load static %}
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Attendance Record</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <title>Attendance records</title>
+    <style>
+      body {
+        box-sizing: border-box;
+        height: auto;
+        min-height: 100vh;
+        padding: 1.5rem;
+      }
+
+      main {
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+
+      .actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+      }
+
+      .actions a,
+      .download {
+        display: inline-block;
+        padding: 0.65rem 1rem;
+        border: 0;
+        border-radius: 6px;
+        background: #2563eb;
+        color: #fff;
+        font: inherit;
+        text-decoration: none;
+        cursor: pointer;
+      }
+
+      .table-wrap {
+        overflow-x: auto;
+        border: 1px solid #374151;
+        border-radius: 8px;
+        background: #1f2937;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+        white-space: nowrap;
+      }
+
+      th,
+      td {
+        padding: 0.8rem 1rem;
+        border-bottom: 1px solid #374151;
+      }
+
+      th {
+        color: #d1d5db;
+      }
+
+      tr:last-child td {
+        border-bottom: 0;
+      }
+
+      .empty {
+        padding: 1.5rem;
+        color: #9ca3af;
+      }
+
+      @media (max-width: 600px) {
+        .actions {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+      }
+    </style>
   </head>
   <body>
-    <h2>Attendance List</h2>
-    Dropdown for each Attendance
+    <main>
+      <header class="actions">
+        <div>
+          <h1>Attendance records</h1>
+          <p>{{ record_count }} check-in{{ record_count|pluralize }}</p>
+        </div>
+        <div>
+          <a href="{% url 'attendance:qr_page' %}">QR page</a>
+          <a href="{% url 'attendance:export_attendance' %}">Download Excel</a>
+        </div>
+      </header>
+
+      {% if records %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">State code</th>
+                <th scope="col">Name</th>
+                <th scope="col">Batch</th>
+                <th scope="col">Year</th>
+                <th scope="col">Checked in</th>
+                <th scope="col">Session started</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for record in records %}
+                <tr>
+                  <td>{{ record.corper.state_code }}</td>
+                  <td>{{ record.corper.name }}</td>
+                  <td>{{ record.corper.batch }}</td>
+                  <td>{{ record.corper.year }}</td>
+                  <td>{{ record.signed_in_at|date:"Y-m-d H:i:s" }}</td>
+                  <td>
+                    {% if record.session %}
+                      {{ record.session.started_at|date:"Y-m-d H:i:s" }}
+                    {% else %}
+                      Legacy record
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="empty">No completed check-ins yet.</p>
+      {% endif %}
+    </main>
   </body>
 </html>

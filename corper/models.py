@@ -1,5 +1,5 @@
 from django.db import models
-from validators import nysc_validator
+from .validators import nysc_validator
 
 # Create your models here.
 class Corper(models.Model):

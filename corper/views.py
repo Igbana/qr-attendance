@@ -1,35 +1,71 @@
-from datetime import datetime, timedelta
-
-from background_task import background
+from django.db import transaction
 from django.http import HttpRequest
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, render
+from django.utils import timezone
+from django.views.decorators.http import require_GET, require_POST
 
-from attendance.models import Attendance
-from corper.forms import CorperForm
-
-# timeout in seconds
-timeout = 300
-
-@background(schedule=timeout)
-def start_link_timeout():
-	print("Link Deleted")
+from attendance.models import Attendance, AttendanceSession
+from corper.forms import AttendanceCheckInForm
+from corper.models import Corper
 
 
-# Create your views here.
-def verify(req: HttpRequest, id):
-	start_link_timeout()
-	now = datetime.now()
-	Attendance.objects.filter(id=id).update(signed_in_at=now, time_out=now+timedelta(seconds=timeout))
-	form = CorperForm()
-	return render(req, 'client/verify_page.html', context={'form': form, 'schedule_countdown': timeout})
+def _render_ended_session(req: HttpRequest):
+	return render(req, "client/timeout.html", status=410)
 
-def register(req: HttpRequest, id):
-	if req.method == 'POST':
-		attendance = Attendance.objects.get(id=id)
-		if attendance.time_out is not None and attendance.time_out < datetime.now():
-			return render(req, 'client/timeout.html')
-		form = CorperForm(req.POST)
-		if form.is_valid():
-			corper = form.save()
-			Attendance.objects.filter(id=id).update(corper=corper)
-	return render(req, 'client/register.html')
+
+@require_GET
+def verify(req: HttpRequest, session_id):
+	session = get_object_or_404(AttendanceSession, pk=session_id)
+	if not session.is_active:
+		return _render_ended_session(req)
+
+	form = AttendanceCheckInForm()
+	return render(
+		req,
+		"client/verify_page.html",
+		context={"form": form, "session": session},
+	)
+
+
+@require_POST
+def register(req: HttpRequest, session_id):
+	form = AttendanceCheckInForm(req.POST)
+	if not form.is_valid():
+		session = get_object_or_404(AttendanceSession, pk=session_id)
+		if not session.is_active:
+			return _render_ended_session(req)
+		return render(
+			req,
+			"client/verify_page.html",
+			context={"form": form, "session": session},
+			status=400,
+		)
+
+	with transaction.atomic():
+		session = get_object_or_404(
+			AttendanceSession.objects.select_for_update(),
+			pk=session_id,
+		)
+		if not session.is_active:
+			return _render_ended_session(req)
+
+		state_code = form.cleaned_data["state_code"]
+		corper, _ = Corper.objects.get_or_create(
+			state_code=state_code,
+			defaults={
+				"name": form.cleaned_data["name"],
+				"batch": form.cleaned_data["batch"],
+				"year": form.cleaned_data["year"],
+			},
+		)
+		_, created = Attendance.objects.get_or_create(
+			session=session,
+			corper=corper,
+			defaults={"signed_in_at": timezone.now()},
+		)
+
+	return render(
+		req,
+		"client/checkin_result.html",
+		context={"corper": corper, "already_checked_in": not created},
+	)
