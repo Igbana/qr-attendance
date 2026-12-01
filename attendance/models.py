@@ -35,6 +35,34 @@ class AttendanceSession(models.Model):
 		return f"Attendance session started {self.started_at}"
 
 
+class CheckInToken(models.Model):
+	id = models.UUIDField(
+		primary_key=True,
+		default=uuid.uuid4,
+		editable=False,
+	)
+	session = models.ForeignKey(
+		AttendanceSession,
+		on_delete=models.PROTECT,
+		related_name="check_in_tokens",
+	)
+	created_at = models.DateTimeField(auto_now_add=True)
+	used_at = models.DateTimeField(blank=True, null=True)
+
+	class Meta:
+		constraints = [
+			models.UniqueConstraint(
+				fields=["session"],
+				condition=Q(used_at__isnull=True),
+				name="one_unused_qr_token_per_session",
+			),
+		]
+
+	def __str__(self) -> str:
+		status = "used" if self.used_at is not None else "current"
+		return f"{self.session.id} - {status}"
+
+
 class Attendance(models.Model):
 	id = models.UUIDField(
 		primary_key=True,

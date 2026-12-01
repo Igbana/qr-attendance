@@ -17,7 +17,8 @@
       {% if session %}
         <h2 class="subheader">Scan to check in</h2>
         {% qr_from_text link size='L' %}
-        <p>This QR is shared by all check-in screens and stays active until staff end the session.</p>
+        <p>Each link is single-use. Both screens show a fresh QR after a successful check-in.</p>
+        <p>The session stays open until staff end it.</p>
         <form action="{% url 'attendance:qr_end' session.pk %}" method="post">
           {% csrf_token %}
           <button type="submit">End attendance session</button>
@@ -42,8 +43,10 @@
       const statusUrl = "{% url 'attendance:qr_status' %}"
       {% if session %}
         const displayedSessionId = "{{ session.pk }}"
+        const displayedTokenId = "{{ token.pk }}"
       {% else %}
         const displayedSessionId = ""
+        const displayedTokenId = ""
       {% endif %}
 
       async function checkSessionStatus() {
@@ -56,7 +59,10 @@
             throw new Error(`Session status check failed: ${response.status}`)
           }
           const status = await response.json()
-          if ((status.session_id || "") !== displayedSessionId) {
+          if (
+            (status.session_id || "") !== displayedSessionId
+            || (status.token_id || "") !== displayedTokenId
+          ) {
             window.location.reload()
           }
         } catch (error) {

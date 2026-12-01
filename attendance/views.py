@@ -16,7 +16,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from django.contrib.admin.views.decorators import staff_member_required
 
-from attendance.models import Attendance, AttendanceSession
+from attendance.models import Attendance, AttendanceSession, CheckInToken
 
 
 def _lan_ip_for_request(remote_addr: str) -> str:
@@ -91,18 +91,43 @@ def _active_session():
 	return AttendanceSession.objects.filter(is_active=True).first()
 
 
+def _get_or_create_current_token(session: AttendanceSession) -> CheckInToken:
+	token = CheckInToken.objects.filter(
+		session=session,
+		used_at__isnull=True,
+	).first()
+	if token is not None:
+		return token
+
+	try:
+		with transaction.atomic():
+			return CheckInToken.objects.create(session=session)
+	except IntegrityError:
+		token = CheckInToken.objects.filter(
+			session=session,
+			used_at__isnull=True,
+		).first()
+		if token is None:
+			raise
+		return token
+
+
 def _get_or_start_session():
 	session = _active_session()
 	if session is not None:
+		_get_or_create_current_token(session)
 		return session
 
 	try:
 		with transaction.atomic():
-			return AttendanceSession.objects.create()
+			session = AttendanceSession.objects.create()
+			CheckInToken.objects.create(session=session)
+			return session
 	except IntegrityError:
 		session = _active_session()
 		if session is None:
 			raise
+		_get_or_create_current_token(session)
 		return session
 
 
@@ -127,9 +152,11 @@ def _excel_datetime(value: datetime | None) -> datetime | None:
 @never_cache
 def qr_page(req: HttpRequest):
 	session = _active_session()
+	token = None
 	link = None
 	if session is not None:
-		verify_path = reverse("corper:verify", args=[session.pk])
+		token = _get_or_create_current_token(session)
+		verify_path = reverse("corper:verify", args=[token.pk])
 		ip_address = _lan_ip_for_request(req.META.get("REMOTE_ADDR", ""))
 		port = req.get_port()
 		port_suffix = "" if (
@@ -140,7 +167,7 @@ def qr_page(req: HttpRequest):
 	return render(
 		req,
 		'server/qr_page.html',
-		context={"link": link, "session": session},
+		context={"link": link, "session": session, "token": token},
 	)
 
 
@@ -148,8 +175,14 @@ def qr_page(req: HttpRequest):
 @never_cache
 def qr_status(req: HttpRequest):
 	session = _active_session()
+	token = (
+		_get_or_create_current_token(session)
+		if session is not None
+		else None
+	)
 	return JsonResponse({
 		"session_id": str(session.pk) if session is not None else None,
+		"token_id": str(token.pk) if token is not None else None,
 	})
 
 
