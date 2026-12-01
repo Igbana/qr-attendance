@@ -4,7 +4,11 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = 'django-insecure-7b7(z=@k=e6n)uu#goa_(kdxss_up8qsw0^a2thjd-+czsu7t@'
 DEBUG = True
 
-ALLOWED_HOSTS = []
+# ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['*']
+# ALLOWED_HOSTS = ['169.254.59.173', '192.168.0.4', '192.168.1.179', 'localhost', '127.0.0.1']
+
+
 
 
 INSTALLED_APPS = [
@@ -14,6 +18,10 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'qr_code',
+    'attendance',
+    'corper',
+    'background_task',
 ]
 
 MIDDLEWARE = [

@@ -1,13 +1,19 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
     <title>DL4ALL Attendance</title>
   </head>
   <body>
-    Home page
-    <a href="">Start Attendance</a>
-    <a href="">View Attendance</a>
+    <div class="banner center">
+      <h2>Welcome to DL4ALL Attendance Page</h2>
+    </div>
+    <div class="nav center">
+      <a href="{% url 'attendance:qr_page' %}">Start Attendance</a>
+      <a href="">View Attendance</a>
+    </div>
   </body>
 </html>

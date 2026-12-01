@@ -10,5 +10,11 @@ class Attendance(models.Model):
         default=uuid.uuid4,
         editable=False
     )
-	signed_in_at = models.DateTimeField()
-	corper = models.ForeignKey(Corper, on_delete=models.CASCADE)
+	signed_in_at = models.DateTimeField(blank=True, null=True)
+	corper = models.ForeignKey(Corper, on_delete=models.CASCADE, blank=True, null=True)
+
+	def __str__(self) -> str:
+		if self.corper != None:
+			return f"{self.corper.state_code} - {self.signed_in_at}"
+		else:
+			return "Pending record"

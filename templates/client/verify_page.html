@@ -6,6 +6,12 @@
 	<title>Verify Record</title>
 </head>
 <body>
-	
+	<p>Link will expire in 4:55</p>
+	Verification page
+	<form action="" method="post" enctype="multipart/form-data">
+		{% csrf_token %}
+		{{form.as_p}}
+		<button type="submit">Continue</button>
+	</form>
 </body>
 </html>
