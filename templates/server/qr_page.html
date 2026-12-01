@@ -17,8 +17,8 @@
       {% if session %}
         <h2 class="subheader">Scan to check in</h2>
         {% qr_from_text link size='L' %}
-        <p>Each link is single-use. Both screens show a fresh QR after a successful check-in.</p>
-        <p>The session stays open until staff end it.</p>
+        <p>Each link is single-use. Both screens show a fresh QR as soon as someone opens the link.</p>
+        <p>Complete the form to record attendance. The session stays open until staff end it.</p>
         <form action="{% url 'attendance:qr_end' session.pk %}" method="post">
           {% csrf_token %}
           <button type="submit">End attendance session</button>

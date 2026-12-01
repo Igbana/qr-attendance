@@ -31,7 +31,7 @@ class SharedAttendanceSessionTests(TestCase):
         return AttendanceSession.objects.get(is_active=True)
 
     def current_token(self, session):
-        return CheckInToken.objects.get(session=session, used_at__isnull=True)
+        return CheckInToken.objects.get(session=session, claimed_at__isnull=True)
 
     @override_settings(ATTENDANCE_LAN_IP="192.168.1.42")
     def test_two_qr_pages_share_the_same_session(self):
@@ -120,24 +120,46 @@ class SharedAttendanceSessionTests(TestCase):
         )
         self.assertEqual(self.client.get(verify_url).status_code, 410)
 
-    def test_getting_qr_link_does_not_create_attendance(self):
+    def test_scanning_claims_link_rotates_qr_and_blocks_second_scanner(self):
         session = self.start_session()
         token = self.current_token(session)
+        verify_url = reverse("corper:verify", args=[token.pk])
 
-        response = self.client.get(
-            reverse("corper:verify", args=[token.pk])
-        )
+        response = self.client.get(verify_url)
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "css/checkin.css")
         self.assertContains(response, "Attendance check-in")
         self.assertEqual(Attendance.objects.count(), 0)
         token.refresh_from_db()
-        self.assertIsNone(token.used_at)
+        self.assertIsNotNone(token.claimed_at)
+        next_token = self.current_token(session)
+        self.assertNotEqual(next_token.pk, token.pk)
 
-    def test_successful_check_in_consumes_link_and_rotates_qr(self):
+        second_scanner = Client()
+        second_response = second_scanner.get(verify_url)
+        self.assertEqual(second_response.status_code, 410)
+
+        status_response = self.client.get(reverse("attendance:qr_status"))
+        self.assertJSONEqual(
+            status_response.content,
+            {"session_id": str(session.pk), "token_id": str(next_token.pk)},
+        )
+
+    def test_check_in_completes_the_claimed_link(self):
         session = self.start_session()
         token = self.current_token(session)
+        scanner = Client()
+        scan_response = scanner.get(
+            reverse("corper:verify", args=[token.pk])
+        )
+        self.assertEqual(scan_response.status_code, 200)
+        next_token = self.current_token(session)
+        repeat_scan_response = scanner.get(
+            reverse("corper:verify", args=[token.pk])
+        )
+        self.assertEqual(repeat_scan_response.status_code, 200)
+        self.assertEqual(self.current_token(session).pk, next_token.pk)
         url = reverse("corper:register", args=[token.pk])
         first_submission = {
             "state_code": "TR/26B/1234",
@@ -146,20 +168,19 @@ class SharedAttendanceSessionTests(TestCase):
             "year": 2026,
         }
 
-        first_response = self.client.post(url, first_submission)
+        first_response = scanner.post(url, first_submission)
         self.assertEqual(first_response.status_code, 200)
         self.assertContains(first_response, "Attendance recorded")
         token.refresh_from_db()
-        self.assertIsNotNone(token.used_at)
-        next_token = self.current_token(session)
-        self.assertNotEqual(next_token.pk, token.pk)
+        self.assertIsNotNone(token.completed_at)
+        self.assertEqual(self.current_token(session).pk, next_token.pk)
         status_response = self.client.get(reverse("attendance:qr_status"))
         self.assertJSONEqual(
             status_response.content,
             {"session_id": str(session.pk), "token_id": str(next_token.pk)},
         )
 
-        second_response = self.client.post(url, {"state_code": "TR/26B/1234"})
+        second_response = scanner.post(url, {"state_code": "TR/26B/1234"})
         self.assertEqual(second_response.status_code, 410)
         self.assertEqual(Corper.objects.count(), 1)
         self.assertEqual(Attendance.objects.filter(session=session).count(), 1)
@@ -167,6 +188,7 @@ class SharedAttendanceSessionTests(TestCase):
     def test_duplicate_check_in_still_consumes_the_current_link(self):
         session = self.start_session()
         token = self.current_token(session)
+        self.client.get(reverse("corper:verify", args=[token.pk]))
         corper = Corper.objects.create(
             state_code="TR/26B/1234",
             name="Test Attendee",
@@ -186,7 +208,7 @@ class SharedAttendanceSessionTests(TestCase):
 
         self.assertContains(response, "already checked in")
         token.refresh_from_db()
-        self.assertIsNotNone(token.used_at)
+        self.assertIsNotNone(token.completed_at)
         self.assertNotEqual(self.current_token(session).pk, token.pk)
         self.assertEqual(Attendance.objects.filter(session=session).count(), 1)
 
@@ -199,6 +221,7 @@ class SharedAttendanceSessionTests(TestCase):
             batch="26",
             year=2026,
         )
+        self.client.get(reverse("corper:verify", args=[first_token.pk]))
         self.client.post(
             reverse("corper:register", args=[first_token.pk]),
             {"state_code": "TR/26B/1234"},
@@ -206,6 +229,7 @@ class SharedAttendanceSessionTests(TestCase):
         self.client.post(reverse("attendance:qr_end", args=[first_session.pk]))
         second_session = self.start_session()
         second_token = self.current_token(second_session)
+        self.client.get(reverse("corper:verify", args=[second_token.pk]))
 
         response = self.client.post(
             reverse("corper:register", args=[second_token.pk]),
@@ -219,6 +243,7 @@ class SharedAttendanceSessionTests(TestCase):
     def test_new_profile_requires_all_model_fields(self):
         session = self.start_session()
         token = self.current_token(session)
+        self.client.get(reverse("corper:verify", args=[token.pk]))
 
         response = self.client.post(
             reverse("corper:register", args=[token.pk]),
@@ -227,9 +252,23 @@ class SharedAttendanceSessionTests(TestCase):
 
         self.assertEqual(response.status_code, 400)
         token.refresh_from_db()
-        self.assertIsNone(token.used_at)
+        self.assertIsNotNone(token.claimed_at)
+        self.assertIsNone(token.completed_at)
         self.assertEqual(Corper.objects.count(), 0)
         self.assertEqual(Attendance.objects.count(), 0)
+        retry_response = self.client.post(
+            reverse("corper:register", args=[token.pk]),
+            {
+                "state_code": "TR/26B/1234",
+                "name": "Test Attendee",
+                "batch": "26",
+                "year": 2026,
+            },
+        )
+        self.assertEqual(retry_response.status_code, 200)
+        token.refresh_from_db()
+        self.assertIsNotNone(token.completed_at)
+        self.assertEqual(Attendance.objects.filter(session=session).count(), 1)
 
     def test_home_page_does_not_delete_pending_legacy_records(self):
         legacy_record = Attendance.objects.create()

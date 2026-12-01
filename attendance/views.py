@@ -94,7 +94,7 @@ def _active_session():
 def _get_or_create_current_token(session: AttendanceSession) -> CheckInToken:
 	token = CheckInToken.objects.filter(
 		session=session,
-		used_at__isnull=True,
+		claimed_at__isnull=True,
 	).first()
 	if token is not None:
 		return token
@@ -105,7 +105,7 @@ def _get_or_create_current_token(session: AttendanceSession) -> CheckInToken:
 	except IntegrityError:
 		token = CheckInToken.objects.filter(
 			session=session,
-			used_at__isnull=True,
+			claimed_at__isnull=True,
 		).first()
 		if token is None:
 			raise

@@ -47,19 +47,26 @@ class CheckInToken(models.Model):
 		related_name="check_in_tokens",
 	)
 	created_at = models.DateTimeField(auto_now_add=True)
-	used_at = models.DateTimeField(blank=True, null=True)
+	claimed_at = models.DateTimeField(blank=True, null=True)
+	claimant_session_key = models.CharField(max_length=40, blank=True, null=True)
+	completed_at = models.DateTimeField(blank=True, null=True)
 
 	class Meta:
 		constraints = [
 			models.UniqueConstraint(
 				fields=["session"],
-				condition=Q(used_at__isnull=True),
+				condition=Q(claimed_at__isnull=True),
 				name="one_unused_qr_token_per_session",
 			),
 		]
 
 	def __str__(self) -> str:
-		status = "used" if self.used_at is not None else "current"
+		if self.completed_at is not None:
+			status = "completed"
+		elif self.claimed_at is not None:
+			status = "claimed"
+		else:
+			status = "current"
 		return f"{self.session.id} - {status}"
 
 

@@ -20,8 +20,9 @@ link is generated from the server's active LAN interface, preferring Wi-Fi.
 If the wrong adapter is selected, set `ATTENDANCE_LAN_IP` to the server's
 Wi-Fi IPv4 address before starting Django. Allow port 8000 through the Windows
 firewall on the private network if the other PCs cannot connect.
-Each successful check-in consumes the current QR link and both display PCs
-automatically switch to the next link.
+Opening the current QR link claims it once and both display PCs automatically
+switch to the next link. The person who opened it can finish the check-in form
+in that same browser.
 
 ## Schema brainstorm
 CORPER has:
