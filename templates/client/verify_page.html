@@ -6,12 +6,23 @@
 	<title>Verify Record</title>
 </head>
 <body>
-	<p>Link will expire in 4:55</p>
+	<p>Link will expire in <span id='timeout'>{{ schedule_countdown|json_script:"schedule_countdown" }}</span> seconds</p>
 	Verification page
 	<form action="" method="post" enctype="multipart/form-data">
 		{% csrf_token %}
 		{{form.as_p}}
-		<button type="submit">Continue</button>
+		<button type="submit">Submit</button>
 	</form>
+	
+	<script>
+      function updateClock() {
+        const now = document.getElementById('schedule_countdown')
+		if (now > 0) {
+			document.getElementById('timeout').textContent = now - 1
+		}
+      }
+      updateClock()
+      setInterval(updateClock, 1000)
+    </script>
 </body>
 </html>

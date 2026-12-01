@@ -7,6 +7,7 @@ from attendance.models import Attendance
 
 # Create your views here.
 def home(req: HttpRequest):
+	Attendance.objects.filter(signed_in_at=None).delete()
 	return render(req, 'server/index.html')
 
 def qr_page(req: HttpRequest):
@@ -15,8 +16,13 @@ def qr_page(req: HttpRequest):
 		for addr in addrs:
 			print(addr)
 			if addr.netmask == '255.255.255.0':
-				a = Attendance.objects.create()
-				id = a.id
+				id = None
+				lastAttendance = Attendance.objects.last()
+				if lastAttendance and not lastAttendance.corper and not lastAttendance.time_out:
+					id = lastAttendance.id
+				else:
+					newAttendance = Attendance.objects.create()
+					id = newAttendance.id
 				link = f"http://{addr.address}:8000/corper/verify/{id}"
 	return render(req, 'server/qr_page.html', context={"link": link})
 

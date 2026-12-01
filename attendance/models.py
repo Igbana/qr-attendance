@@ -11,6 +11,7 @@ class Attendance(models.Model):
         editable=False
     )
 	signed_in_at = models.DateTimeField(blank=True, null=True)
+	time_out = models.DateTimeField(blank=True, null=True)
 	corper = models.ForeignKey(Corper, on_delete=models.CASCADE, blank=True, null=True)
 
 	def __str__(self) -> str:

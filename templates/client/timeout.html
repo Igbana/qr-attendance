@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+{% load qr_code %}
+{% load static %}
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <script src="js/clock.js" defer></script>
+    <title>Scan QR</title>
+  </head>
+  <body>
+    <div class="headerbar">
+      <h2>QR Page</h2>
+      <div id="clock"></div>
+    </div>
+
+    <div class="center">
+      The link timed out.
+	  Please go and re-scan for a new link.
+    </div>
+    <script>
+      function updateClock() {
+        const now = new Date()
+        document.getElementById('clock').textContent = now.toLocaleTimeString()
+      }
+      updateClock()
+      setInterval(updateClock, 1000)
+    </script>
+  </body>
+</html>
